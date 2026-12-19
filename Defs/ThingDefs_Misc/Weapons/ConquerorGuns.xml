@@ -181,7 +181,7 @@
 				<hasStandardCommand>true</hasStandardCommand>
 				<defaultProjectile>Bullet_ChargeSpitter</defaultProjectile>
 				<ticksBetweenBurstShots>4</ticksBetweenBurstShots>
-				<burstShotCount>8</burstShotCount>
+				<burstShotCount>6</burstShotCount>
 				<warmupTime>0.6</warmupTime>
 				<range>15.9</range>
 				<soundCast>Shot_ChargeRifle</soundCast>
