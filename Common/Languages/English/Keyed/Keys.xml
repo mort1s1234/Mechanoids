@@ -199,4 +199,9 @@
   <APM.Shockwave.Stat.Damage>Damage: {0} ({1})</APM.Shockwave.Stat.Damage>
   <APM.Shockwave.Stat.ArmorPenetration>Armor penetration: {0}</APM.Shockwave.Stat.ArmorPenetration>
   <APM.Shockwave.Stat.EmpDamage>EMP damage to mechanoids: {0}</APM.Shockwave.Stat.EmpDamage>
+
+  <APM_CanGestate>Can gestate</APM_CanGestate>
+  <APM_CanGestateDesc>Mechanoids this gestator can produce.</APM_CanGestateDesc>
+  <APM_CanRecharge>Can recharge</APM_CanRecharge>
+  <APM_CanRechargeDesc>Mechanoids that can use this recharger.</APM_CanRechargeDesc>
 </LanguageData>
