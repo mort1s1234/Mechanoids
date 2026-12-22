@@ -368,6 +368,14 @@ namespace ApexMechanoids
         public override string CompInspectStringExtra()
         {
             string text = "ContainedThings".Translate(ThingDefOf.Wastepack) + ": " + wastepacksCount + " / " + Props.wastepackCapacity;
+#if !RW_1_6
+            if (conditionCached != null)
+            {
+                text += "\n" + "APM_ToxicPurifier_AtmosphericToxicity".Translate(conditionCached.ToxicityToString(conditionCached.toxicityLevel));
+                text += "\n" + "APM_ToxicPurifier_PerOperation".Translate(conditionCached.ToxicityToString(Props.toxicPerWastepack));
+                text += "\n" + "APM_ToxicPurifier_RecoveryPerDay".Translate() + ": " + conditionCached.ToxicityToString(conditionCached.DailyRecovery);
+            }
+#endif
             if (NextWork() == Work.Paused)
             {
                 text += "\n" + "APM_ToxicPurifier_SafeModePaused".Translate();

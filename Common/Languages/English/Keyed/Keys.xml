@@ -154,7 +154,9 @@
   <APM_Ravager_Inspect_AutoArtilleryCannotHit>Auto artillery: current target cannot be hit from this position.</APM_Ravager_Inspect_AutoArtilleryCannotHit>
 
   <!-- Toxic Purifier -->
-  <APM_ToxicPurifier_RecoveryPerDay>Toxicity recovey per day</APM_ToxicPurifier_RecoveryPerDay>
+  <APM_ToxicPurifier_AtmosphericToxicity>Atmospheric toxicity: {0}</APM_ToxicPurifier_AtmosphericToxicity>
+  <APM_ToxicPurifier_PerOperation>Toxicity per operation: +{0}</APM_ToxicPurifier_PerOperation>
+  <APM_ToxicPurifier_RecoveryPerDay>Daily recovery</APM_ToxicPurifier_RecoveryPerDay>
   <APM_ToxicPurifier_LevelToAffectRelation>Toxicity in the atmosphere in local area has reach the critical point of {0} that would affect the globe, relations with other faction will deteriorate.</APM_ToxicPurifier_LevelToAffectRelation>
   <APM_ToxicPurifier_LevelToStartSpreading>Toxicity in the atmosphere in local area has reach the critical point of {0} that would affect nearby tiles.</APM_ToxicPurifier_LevelToStartSpreading>
   <APM_ToxicPurifier_LevelToAffectRelationAndStartSpreading>Toxicity in the atmosphere in local area has reach the critical point of {0} which would affect nearby tiles and critical point of {1} which would affect faction relations.</APM_ToxicPurifier_LevelToAffectRelationAndStartSpreading>

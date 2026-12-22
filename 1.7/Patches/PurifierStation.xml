@@ -6,11 +6,15 @@
   </Operation>
   <Operation Class="PatchOperationReplace">
     <xpath>Defs/ThingDef[defName="APM_Building_ToxicPurifier"]/comps/li[@Class="ApexMechanoids.CompProperties_ToxicPurifier"]/interval</xpath>
-    <value><interval>1000</interval></value>
+    <value><interval>600</interval></value>
   </Operation>
   <Operation Class="PatchOperationReplace">
     <xpath>Defs/ThingDef[defName="APM_Building_ToxicPurifier"]/comps/li[@Class="ApexMechanoids.CompProperties_ToxicPurifier"]/wastepackCapacity</xpath>
-    <value><wastepackCapacity>25</wastepackCapacity></value>
+    <value><wastepackCapacity>50</wastepackCapacity></value>
+  </Operation>
+  <Operation Class="PatchOperationReplace">
+    <xpath>Defs/ThingDef[defName="APM_Building_ToxicPurifier"]/comps/li[@Class="ApexMechanoids.CompProperties_ToxicPurifier"]/toxicPerTileCleaned</xpath>
+    <value><toxicPerTileCleaned>0.01</toxicPerTileCleaned></value>
   </Operation>
   <Operation Class="PatchOperationAdd">
     <xpath>Defs/ThingDef[defName="APM_Building_ToxicPurifier"]/comps/li[@Class="ApexMechanoids.CompProperties_ToxicPurifier"]</xpath>

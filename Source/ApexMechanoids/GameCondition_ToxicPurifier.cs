@@ -22,6 +22,20 @@ namespace ApexMechanoids
 
         public float HarmfulLevel => Mathf.Min(ModExtension.toxicLevelToStartSpreading, ModExtension.toxicLevelToAffectRelation);
 
+        public float DailyRecovery
+        {
+            get
+            {
+#if !RW_1_6
+                if (toxicityLevel >= 0.90f) return -0.05f;
+                if (toxicityLevel >= 0.80f) return -0.10f;
+                if (toxicityLevel >= 0.70f) return -0.15f;
+                if (toxicityLevel >= 0.50f) return -0.20f;
+#endif
+                return ModExtension.toxicRecoveryPerDay;
+            }
+        }
+
         public override void ExposeData()
         {
             base.ExposeData();
@@ -70,7 +84,7 @@ namespace ApexMechanoids
             {
                 string s = base.Description;
                 s += "\n\n";
-                s += "APM_ToxicPurifier_RecoveryPerDay".Translate().Colorize(ColoredText.TipSectionTitleColor) + ": " + ToxicityToString(ModExtension.toxicRecoveryPerDay);
+                s += "APM_ToxicPurifier_RecoveryPerDay".Translate().Colorize(ColoredText.TipSectionTitleColor) + ": " + ToxicityToString(DailyRecovery);
 				return s;
             }
         }
@@ -187,7 +201,7 @@ namespace ApexMechanoids
         {
             if (toxicityLevel > 0f)
             {
-                ChangeToxicity(ModExtension.toxicRecoveryPerDay);
+                ChangeToxicity(DailyRecovery);
                 if (toxicityLevel < 0f)
                 {
                     toxicityLevel = 0f;
