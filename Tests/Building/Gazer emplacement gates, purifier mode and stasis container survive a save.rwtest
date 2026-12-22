@@ -19,7 +19,7 @@ deselect
 assert inspect "emplacement" contains "Status: Ready" expect=present
 
 spawn Thing:APM_Building_ToxicPurifier at -20,20 faction=player name="purifier"
-assert inspect "purifier" contains "0 / 15" expect=present
+assert inspect "purifier" contains "0 / 50" expect=present
 
 select "purifier"
 gizmo "Mode: Wastepacks only" expect=absent

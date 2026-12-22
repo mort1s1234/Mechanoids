@@ -13,6 +13,10 @@ namespace ApexMechanoids
     {
         public float toxicPerTileCleaned = 0.01f;
 
+        public float toxicPerWastepack = 0.01f;
+
+        public float standbyPower = 300f;
+
         public int interval = 2500;
 
         public float radius = 14.9f;

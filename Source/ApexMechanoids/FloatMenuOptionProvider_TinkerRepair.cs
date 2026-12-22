@@ -57,7 +57,41 @@ namespace ApexMechanoids
                 {
                     Job job = JobMaker.MakeJob(jobDef, target);
                     job.playerForced = true;
-                    tinker.jobs.TryTakeOrderedJob(job, JobTag.Misc);
+                    if (!(target is Pawn repairer)
+                        || !(repairer.jobs?.curDriver is JobDriver_ApexRepairMech driver)
+                        || !driver.IsHoldingForRepair(tinker))
+                    {
+                        tinker.jobs.TryTakeOrderedJob(job, JobTag.Misc);
+                        return;
+                    }
+
+                    JobQueue queue = tinker.jobs.jobQueue;
+                    for (int i = 0; i < queue.Count; i++)
+                    {
+                        Job pending = queue[i].job;
+                        if (pending.def == jobDef && pending.targetA.Thing == target)
+                        {
+                            pending.playerForced = true;
+                            if (i > 0 && !KeyBindingDefOf.QueueOrder.IsDownEvent)
+                            {
+                                queue.Extract(pending);
+                                queue.EnqueueFirst(pending, JobTag.Misc);
+                            }
+                            return;
+                        }
+                    }
+
+                    if (job.TryMakePreToilReservations(tinker, errorOnFailed: false))
+                    {
+                        if (KeyBindingDefOf.QueueOrder.IsDownEvent)
+                        {
+                            queue.EnqueueLast(job, JobTag.Misc);
+                        }
+                        else
+                        {
+                            queue.EnqueueFirst(job, JobTag.Misc);
+                        }
+                    }
                 },
                 MenuOptionPriority.High);
 
