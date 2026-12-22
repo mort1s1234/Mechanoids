@@ -20,6 +20,24 @@ namespace ApexMechanoids
 
 		public DefModExtension_ToxicPurifier ModExtension => def.GetModExtension<DefModExtension_ToxicPurifier>();
 
+        public float HarmfulLevel => Mathf.Min(ModExtension.toxicLevelToStartSpreading, ModExtension.toxicLevelToAffectRelation);
+
+        public override void ExposeData()
+        {
+            base.ExposeData();
+            Scribe_Values.Look(ref toxicityLevel, "APM_PurifierToxicity");
+        }
+
+        private float ProjectedToxicity(float change)
+        {
+            return Mathf.Round((toxicityLevel + change) * 100000f) / 100000f;
+        }
+
+        public bool WouldCauseHarm(float increase)
+        {
+            return ProjectedToxicity(increase) >= HarmfulLevel;
+        }
+
         public override string Label
         {
             get
@@ -155,7 +173,7 @@ namespace ApexMechanoids
         }
         public void ChangeToxicity(float value)
         {
-            toxicityLevel += value;
+            toxicityLevel = ProjectedToxicity(value);
             if (ModExtension.maxValue > 0)
             {
                 if (toxicityLevel > ModExtension.maxValue)

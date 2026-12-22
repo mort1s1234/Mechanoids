@@ -26,6 +26,7 @@ namespace ApexMechanoids
 		public static readonly Texture2D WastepacksOverGround = ContentFinder<Texture2D>.Get("UI/Gizmos/WastepacksOverGround");
 		public static readonly Texture2D GroundOverWastepacks = ContentFinder<Texture2D>.Get("UI/Gizmos/GroundOverWastepacks");
 		public static readonly Texture2D OnlyWastepacks = ContentFinder<Texture2D>.Get("UI/Gizmos/OnlyWastepacks");
+		public static readonly Texture2D SafeMode = ContentFinder<Texture2D>.Get("UI/Gizmos/ApexPurifierSafeMode");
 		public static readonly Texture2D OnlyGround = ContentFinder<Texture2D>.Get("UI/Gizmos/OnlyGround");
 		public static string GetLabel(this PurifierMode mode)
 		{
@@ -101,39 +102,67 @@ namespace ApexMechanoids
 
         private int cellToUnpolluteCacheTick = -1;
 
-        private bool Active
+        private bool safeMode;
+        private int processingTicks;
+
+        private enum Work { Idle, Paused, Wastepack, Ground }
+
+        private Work NextWork()
         {
-            get
+            if (!parent.Spawned)
             {
-                if (!parent.Spawned)
-                {
-                    return false;
-                }
-                if (compPower != null && !compPower.PowerOn)
-                {
-                    return false;
-                }
-                return true;
+                return Work.Idle;
             }
+
+            bool canUsePack = wastepacksCount > 0 && mode != PurifierMode.OnlyGround;
+            bool preferPack = canUsePack && mode == PurifierMode.WastepacksOverGround;
+            bool useGround = !preferPack && mode != PurifierMode.OnlyWastepacks && HasCellToUnpolluteCached();
+            if (!useGround && !canUsePack)
+            {
+                return Work.Idle;
+            }
+
+            float increase = useGround ? Props.toxicPerTileCleaned : Props.toxicPerWastepack;
+            if (safeMode && GameCondition.WouldCauseHarm(increase))
+            {
+                return Work.Paused;
+            }
+            return useGround ? Work.Ground : Work.Wastepack;
+        }
+
+        private Work UpdatePowerDemand()
+        {
+            Work work = NextWork();
+            if (compPower != null)
+            {
+                float watts = work == Work.Idle || work == Work.Paused
+                    ? Props.standbyPower : compPower.Props.PowerConsumption;
+                if (compPower.PowerOutput != -watts)
+                {
+                    compPower.PowerOutput = -watts;
+                }
+            }
+            return work;
         }
 
         public override void PostSpawnSetup(bool respawningAfterLoad)
         {
             base.PostSpawnSetup(respawningAfterLoad);
             compPower = parent.TryGetComp<CompPowerTrader>();
-			if (!GameCondition.purifiersOnMap.Contains(parent))
-			{
-				GameCondition.purifiersOnMap.Add(parent);
-			}
+            InvalidateCellToUnpolluteCache();
+            if (!GameCondition.purifiersOnMap.Contains(parent))
+            {
+                GameCondition.purifiersOnMap.Add(parent);
+            }
+            UpdatePowerDemand();
         }
 
         public override void PostDeSpawn(Map map, DestroyMode mode = DestroyMode.Vanish)
         {
             base.PostDeSpawn(map, mode);
-            if (GameCondition.purifiersOnMap.Contains(parent))
-            {
-				GameCondition.purifiersOnMap.Remove(parent);
-            }
+            conditionCached?.purifiersOnMap.Remove(parent);
+            conditionCached = null;
+
             if (wastepacksCount <= 0)
             {
                 return;
@@ -147,10 +176,8 @@ namespace ApexMechanoids
         public override void PostDestroy(DestroyMode mode, Map previousMap)
         {
             base.PostDestroy(mode, previousMap);
-            if (GameCondition.purifiersOnMap.Contains(parent))
-            {
-				GameCondition.purifiersOnMap.Remove(parent);
-            }
+            conditionCached?.purifiersOnMap.Remove(parent);
+            conditionCached = null;
         }
 
 		public override void PostDrawExtraSelectionOverlays()
@@ -164,37 +191,38 @@ namespace ApexMechanoids
         public override void CompTickInterval(int delta)
         {
             base.CompTickInterval(delta);
-            if (parent.IsHashIntervalTick(Props.interval, delta))
+            bool wasWorking = compPower == null || (compPower.PowerOn && compPower.PowerOutput < -Props.standbyPower);
+            Work work = UpdatePowerDemand();
+            if (!wasWorking || work == Work.Idle || work == Work.Paused)
             {
-				if (!Active) return;
-                if(wastepacksCount > 0 && (mode == PurifierMode.WastepacksOverGround || mode == PurifierMode.OnlyWastepacks))
+                return;
+            }
+
+            processingTicks += delta;
+            if (processingTicks < Props.interval)
+            {
+                return;
+            }
+
+            if (work == Work.Wastepack)
+            {
+                wastepacksCount--;
+                Pump(Props.toxicPerWastepack);
+            }
+            else
+            {
+                IntVec3 cell = GetCellToUnpollute();
+                if (!cell.IsValid)
                 {
-                    wastepacksCount--;
-					Pump();
-                    return;
-				}
-                if(mode == PurifierMode.OnlyWastepacks)
-                {
+                    InvalidateCellToUnpolluteCache();
                     return;
                 }
-				IntVec3 cell = GetCellToUnpollute();
-				if (cell.IsValid)
-				{
-					parent.Map.pollutionGrid.SetPolluted(cell, false);
-					Pump();
-					return;
-				}
-				if (mode == PurifierMode.OnlyGround)
-				{
-					return;
-				}
-				if (wastepacksCount > 0)
-				{
-					wastepacksCount--;
-					Pump();
-					return;
-				}
-			}
+                parent.Map.pollutionGrid.SetPolluted(cell, false);
+                InvalidateCellToUnpolluteCache();
+                Pump(Props.toxicPerTileCleaned);
+            }
+            processingTicks -= Props.interval;
+            UpdatePowerDemand();
         }
 
         public override void CompTick()
@@ -226,10 +254,10 @@ namespace ApexMechanoids
             }
         }
 
-        private void Pump()
+        private void Pump(float toxicity)
         {
             Map map = parent.Map;
-			GameCondition.ChangeToxicity(Props.toxicPerTileCleaned);
+			GameCondition.ChangeToxicity(toxicity);
 			shouldSprayToxic = true;
 			sprayTickLeft = Rand.RangeInclusive(200, 500);
             Effecter effecter = Props.pumpEffecterDef?.Spawn(parent, map, Props.EffectOffsetForRot(parent.Rotation));
@@ -238,6 +266,10 @@ namespace ApexMechanoids
 
 		public bool HasCellToUnpolluteCached()
 		{
+			if (Props.clearWholeMap)
+			{
+				return parent.Map.pollutionGrid.TotalPollution > 0;
+			}
 			int ticksGame = Find.TickManager.TicksGame;
 			if (ticksGame < cellToUnpolluteCacheTick)
 			{
@@ -308,22 +340,47 @@ namespace ApexMechanoids
 					{
                         mode = localMode;
                         InvalidateCellToUnpolluteCache();
+                        UpdatePowerDemand();
 					}, localMode.GetIcon(), Color.white));
 				}
 				Find.WindowStack.Add(new FloatMenu(list));
 			};
 			yield return command_Action;
-		}
 
-		public override string CompInspectStringExtra()
-		{
-			return "ContainedThings".Translate(ThingDefOf.Wastepack) + ": " + wastepacksCount.ToString() + " / " + Props.wastepackCapacity.ToString();
-		}
+            if (parent.Spawned && parent.Faction == Faction.OfPlayer)
+            {
+                yield return new Command_Toggle
+                {
+                    defaultLabel = "APM_ToxicPurifier_SafeMode".Translate(),
+                    defaultDesc = "APM_ToxicPurifier_SafeModeDesc".Translate(
+                        GameCondition.ToxicityToString(GameCondition.HarmfulLevel), Props.standbyPower.ToString("0")),
+                    icon = PurifierModeUtility.SafeMode,
+                    isActive = () => safeMode,
+                    toggleAction = delegate
+                    {
+                        safeMode = !safeMode;
+                        UpdatePowerDemand();
+                    }
+                };
+            }
+        }
+
+        public override string CompInspectStringExtra()
+        {
+            string text = "ContainedThings".Translate(ThingDefOf.Wastepack) + ": " + wastepacksCount + " / " + Props.wastepackCapacity;
+            if (NextWork() == Work.Paused)
+            {
+                text += "\n" + "APM_ToxicPurifier_SafeModePaused".Translate();
+            }
+            return text;
+        }
 
 		public override void PostExposeData()
 		{
 			base.PostExposeData();
 			Scribe_Values.Look(ref wastepacksCount, "wastepacksCount");
+			Scribe_Values.Look(ref safeMode, "APM_PurifierSafeMode");
+			Scribe_Values.Look(ref processingTicks, "APM_PurifierProcessingTicks");
 			Scribe_Values.Look(ref mode, "mode");
 			Scribe_Values.Look(ref shouldSprayToxic, "shouldSprayToxic");
 			Scribe_Values.Look(ref sprayTickLeft, "sprayTickLeft", defaultValue: -1);

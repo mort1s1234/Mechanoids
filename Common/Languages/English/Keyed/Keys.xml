@@ -158,6 +158,9 @@
   <APM_ToxicPurifier_LevelToAffectRelation>Toxicity in the atmosphere in local area has reach the critical point of {0} that would affect the globe, relations with other faction will deteriorate.</APM_ToxicPurifier_LevelToAffectRelation>
   <APM_ToxicPurifier_LevelToStartSpreading>Toxicity in the atmosphere in local area has reach the critical point of {0} that would affect nearby tiles.</APM_ToxicPurifier_LevelToStartSpreading>
   <APM_ToxicPurifier_LevelToAffectRelationAndStartSpreading>Toxicity in the atmosphere in local area has reach the critical point of {0} which would affect nearby tiles and critical point of {1} which would affect faction relations.</APM_ToxicPurifier_LevelToAffectRelationAndStartSpreading>
+  <APM_ToxicPurifier_SafeMode>Safe mode</APM_ToxicPurifier_SafeMode>
+  <APM_ToxicPurifier_SafeModeDesc>Pause before the next wastepack or polluted tile would bring atmospheric toxicity to {0} or higher. The station resumes automatically when toxicity falls enough.\n\nAll purifier stations on this map share the same atmosphere. Stations with safe mode off can still raise toxicity above the limit.\n\nThis station draws {1} W while idle or paused.</APM_ToxicPurifier_SafeModeDesc>
+  <APM_ToxicPurifier_SafeModePaused>Safe mode is waiting for toxicity to drop.</APM_ToxicPurifier_SafeModePaused>
   <APM_ToxicPurifier_ModeChangeLabel>Mode</APM_ToxicPurifier_ModeChangeLabel>
   <APM_ToxicPurifier_ModeChangeDesc>Change purifier station mode.</APM_ToxicPurifier_ModeChangeDesc>
   <APM_ToxicPurifier_Mode_OnlyGround>Ground only</APM_ToxicPurifier_Mode_OnlyGround>

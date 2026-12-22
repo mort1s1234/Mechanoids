@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+  <Operation Class="PatchOperationReplace">
+    <xpath>Defs/ThingDef[defName="APM_Building_ToxicPurifier"]/comps/li[@Class="CompProperties_Power"]/basePowerConsumption</xpath>
+    <value><basePowerConsumption>6000</basePowerConsumption></value>
+  </Operation>
+  <Operation Class="PatchOperationReplace">
+    <xpath>Defs/ThingDef[defName="APM_Building_ToxicPurifier"]/comps/li[@Class="ApexMechanoids.CompProperties_ToxicPurifier"]/interval</xpath>
+    <value><interval>1000</interval></value>
+  </Operation>
+  <Operation Class="PatchOperationReplace">
+    <xpath>Defs/ThingDef[defName="APM_Building_ToxicPurifier"]/comps/li[@Class="ApexMechanoids.CompProperties_ToxicPurifier"]/wastepackCapacity</xpath>
+    <value><wastepackCapacity>25</wastepackCapacity></value>
+  </Operation>
+  <Operation Class="PatchOperationAdd">
+    <xpath>Defs/ThingDef[defName="APM_Building_ToxicPurifier"]/comps/li[@Class="ApexMechanoids.CompProperties_ToxicPurifier"]</xpath>
+    <value>
+      <toxicPerWastepack>0.01</toxicPerWastepack>
+      <standbyPower>300</standbyPower>
+    </value>
+  </Operation>
+</Patch>
