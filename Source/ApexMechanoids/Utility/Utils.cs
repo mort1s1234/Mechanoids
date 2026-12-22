@@ -91,6 +91,33 @@ namespace ApexMechanoids
                 && IsAwakeOrInterruptibleSelfShutdown(pawn);
         }
 
+        // Finish actions end the other pawn's job (a finished repair job ends the mech's job).
+        // Pawn_JobTracker.CleanupCurrentJob keeps curJob and curDriver set while a job's finish
+        // actions run, with curDriver.ended already true, so two pawns whose finish actions end
+        // each other's jobs - two Tinkers repairing each other - would call EndCurrentJob back
+        // and forth forever until the stack overflows and the game crashes.
+        // A job that is already ending needs no second end.
+        public static void TryInterruptJob(Pawn pawn)
+        {
+            if (pawn == null || pawn.Destroyed)
+            {
+                return;
+            }
+
+            Pawn_JobTracker jobs = pawn.jobs;
+            if (jobs == null || jobs.curJob == null)
+            {
+                return;
+            }
+
+            if (jobs.curDriver != null && jobs.curDriver.ended)
+            {
+                return;
+            }
+
+            jobs.EndCurrentJob(JobCondition.InterruptForced);
+        }
+
         public static BodyPartRecord GetNonMissingBodyPart(Pawn pawn, BodyPartDef def, BodyPartGroupDef group = null)
         {
             foreach (var notMissingPart in pawn.health.hediffSet.GetNotMissingParts())

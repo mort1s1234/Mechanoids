@@ -18,11 +18,15 @@ namespace ApexMechanoids
 
 		public override bool HasJobOnThing(Pawn pawn, Thing t, bool forced = false)
 		{
-			if (!pawn.CanReserve(t, 1, -1, null, forced))
+			if (t == null || !pawn.CanReserve(t, 1, -1, null, forced))
 			{
 				return false;
 			}
 			CompToxicPurifier comp = t.TryGetComp<CompToxicPurifier>();
+			if (comp == null)
+			{
+				return false;
+			}
 			if (comp.mode == PurifierMode.OnlyGround)
 			{
 				return false;
@@ -50,7 +54,11 @@ namespace ApexMechanoids
 
 		public override Job JobOnThing(Pawn pawn, Thing t, bool forced = false)
 		{
-			CompToxicPurifier comp = t.TryGetComp<CompToxicPurifier>();
+			CompToxicPurifier comp = t != null ? t.TryGetComp<CompToxicPurifier>() : null;
+			if (comp == null)
+			{
+				return null;
+			}
 			if (comp.Full)
 			{
 				JobFailReason.Is(HaulAIUtility.ContainerFullLowerTrans);
@@ -85,7 +93,16 @@ namespace ApexMechanoids
 		public override IEnumerable<Toil> MakeNewToils()
 		{
 			this.FailOnDespawnedNullOrForbidden(TargetIndex.A);
-			AddEndCondition(() => (base.TargetThingA.TryGetComp<CompToxicPurifier>().Full) ? JobCondition.Succeeded : JobCondition.Ongoing);
+			AddEndCondition(delegate
+			{
+				Thing purifier = TargetThingA;
+				CompToxicPurifier comp = purifier != null ? purifier.TryGetComp<CompToxicPurifier>() : null;
+				if (comp == null)
+				{
+					return JobCondition.Incompletable;
+				}
+				return comp.Full ? JobCondition.Succeeded : JobCondition.Ongoing;
+			});
 			Toil clearQueue = Toils_JobTransforms.ClearDespawnedNullOrForbiddenQueuedTargets(TargetIndex.B);
 			yield return clearQueue;
 			yield return Toils_JobTransforms.SucceedOnNoTargetInQueue(TargetIndex.B);
@@ -108,9 +125,12 @@ namespace ApexMechanoids
 				{
 					Thing purifier = curJob.GetTarget(TargetIndex.A).Thing;
 					int num = actor.carryTracker.CarriedThing.stackCount;
-					CompToxicPurifier comp = purifier.TryGetComp<CompToxicPurifier>();
-					comp.wastepacksCount += num;
-					actor.carryTracker.innerContainer.ClearAndDestroyContents();
+					CompToxicPurifier comp = purifier != null ? purifier.TryGetComp<CompToxicPurifier>() : null;
+					if (comp != null)
+					{
+						comp.wastepacksCount += num;
+						actor.carryTracker.innerContainer.ClearAndDestroyContents();
+					}
 				}
 			};
 			yield return toil;

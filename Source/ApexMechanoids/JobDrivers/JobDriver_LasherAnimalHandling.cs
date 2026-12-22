@@ -107,7 +107,13 @@ namespace ApexMechanoids
             toil.initAction = delegate
             {
                 Pawn actor = toil.GetActor();
-                Pawn animal = (Pawn)actor.CurJob.GetTarget(animalInd).Thing;
+                Pawn animal = actor.CurJob.GetTarget(animalInd).Thing as Pawn;
+                if (animal == null)
+                {
+                    actor.jobs.EndCurrentJob(JobCondition.Incompletable);
+                    return;
+                }
+
                 PawnUtility.ForceWait(animal, FeedDuration, actor);
                 Thing food = FoodUtility.BestFoodInInventory(actor, animal, FoodPreferability.NeverForNutrition, FoodPreferability.RawTasty);
                 if (food == null)
@@ -286,30 +292,45 @@ namespace ApexMechanoids
             Toil wait = ToilMaker.MakeToil("LasherGatherAnimalBodyResources");
             wait.initAction = delegate
             {
-                Pawn animal = (Pawn)job.GetTarget(TargetIndex.A).Thing;
                 wait.actor.pather.StopDead();
-                PawnUtility.ForceWait(animal, 15000, null, true);
+                Pawn animal = job.GetTarget(TargetIndex.A).Thing as Pawn;
+                if (animal != null)
+                {
+                    PawnUtility.ForceWait(animal, 15000, null, true);
+                }
             };
             wait.tickIntervalAction = delegate(int delta)
             {
                 gatherProgress += LasherAnimalHandlingUtility.AnimalGatherSpeed(wait.actor) * delta;
                 if (gatherProgress >= WorkTotal)
                 {
-                    GetComp((Pawn)job.GetTarget(TargetIndex.A).Thing).Gathered(pawn);
+                    // Interval ticks skip the end/fail condition check, so the animal or its
+                    // gatherable comp can be gone here even though the toil fails next tick.
+                    Pawn animal = job.GetTarget(TargetIndex.A).Thing as Pawn;
+                    CompHasGatherableBodyResource comp = animal != null ? GetComp(animal) : null;
+                    if (comp != null)
+                    {
+                        comp.Gathered(pawn);
+                    }
                     wait.actor.jobs.EndCurrentJob(JobCondition.Succeeded);
                 }
             };
             wait.AddFinishAction(delegate
             {
-                Pawn animal = (Pawn)job.GetTarget(TargetIndex.A).Thing;
+                Pawn animal = job.GetTarget(TargetIndex.A).Thing as Pawn;
                 if (animal != null && animal.CurJobDef == JobDefOf.Wait_MaintainPosture)
                 {
-                    animal.jobs.EndCurrentJob(JobCondition.InterruptForced);
+                    Utils.TryInterruptJob(animal);
                 }
             });
             wait.FailOnDespawnedOrNull(TargetIndex.A);
             wait.FailOnCannotTouch(TargetIndex.A, PathEndMode.Touch);
-            wait.AddEndCondition(() => GetComp((Pawn)job.GetTarget(TargetIndex.A).Thing).ActiveAndFull ? JobCondition.Ongoing : JobCondition.Incompletable);
+            wait.AddEndCondition(delegate
+            {
+                Pawn animal = job.GetTarget(TargetIndex.A).Thing as Pawn;
+                CompHasGatherableBodyResource comp = animal != null ? GetComp(animal) : null;
+                return comp != null && comp.ActiveAndFull ? JobCondition.Ongoing : JobCondition.Incompletable;
+            });
             wait.defaultCompleteMode = ToilCompleteMode.Never;
             wait.WithProgressBar(TargetIndex.A, () => gatherProgress / WorkTotal);
             yield return wait;
@@ -351,12 +372,17 @@ namespace ApexMechanoids
         public override IEnumerable<Toil> MakeNewToils()
         {
             this.FailOnAggroMentalState(VictimInd);
-            this.FailOn(() => !job.ignoreDesignations && !Victim.ShouldBeSlaughtered());
+            this.FailOn(() => Victim == null || (!job.ignoreDesignations && !Victim.ShouldBeSlaughtered()));
             yield return Toils_Goto.GotoThing(VictimInd, PathEndMode.Touch);
             yield return Toils_General.WaitWith(VictimInd, SlaughterDuration, true);
             yield return Toils_General.Do(delegate
             {
-                ExecutionUtility.DoExecutionByCut(pawn, Victim);
+                Pawn victim = Victim;
+                if (victim == null)
+                {
+                    return;
+                }
+                ExecutionUtility.DoExecutionByCut(pawn, victim);
                 pawn.records?.Increment(RecordDefOf.AnimalsSlaughtered);
                 pawn.MentalState?.Notify_SlaughteredTarget();
             });
@@ -377,15 +403,15 @@ namespace ApexMechanoids
 
         public override IEnumerable<Toil> MakeNewToils()
         {
-            this.FailOn(() => Animal.Dead);
-            this.FailOn(() => Animal.Faction != Faction.OfPlayer);
-            this.FailOn(() => Animal.InAggroMentalState);
-            this.FailOn(() => Animal.MapHeld.designationManager.DesignationOn(Animal, DesignationDefOf.ReleaseAnimalToWild) == null);
+            this.FailOn(() => Animal == null || Animal.Dead);
+            this.FailOn(() => Animal == null || Animal.Faction != Faction.OfPlayer);
+            this.FailOn(() => Animal == null || Animal.InAggroMentalState);
+            this.FailOn(() => Animal == null || Animal.MapHeld == null || Animal.MapHeld.designationManager.DesignationOn(Animal, DesignationDefOf.ReleaseAnimalToWild) == null);
             yield return Toils_Reserve.Reserve(AnimalInd);
             yield return Toils_Goto.GotoThing(AnimalInd, PathEndMode.OnCell);
 
             Toil waitToil = Toils_General.WaitWith(AnimalInd, WaitForTicks).WithProgressBarToilDelay(AnimalInd);
-            yield return Toils_Jump.JumpIf(waitToil, () => Animal.Position.GetRegion(Map).District.TouchesMapEdge);
+            yield return Toils_Jump.JumpIf(waitToil, () => Animal != null && Animal.Spawned && Animal.MapHeld == Map && Animal.Position.GetRegion(Map)?.District?.TouchesMapEdge == true);
             yield return Toils_Haul.StartCarryThing(AnimalInd);
 
             Toil goToEdge = ToilMaker.MakeToil("LasherReleaseAnimalToWildGoToEdge");

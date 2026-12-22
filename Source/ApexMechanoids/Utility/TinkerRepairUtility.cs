@@ -32,7 +32,7 @@ namespace ApexMechanoids
 
         public static bool HasRepairControl(Pawn pawn)
         {
-            return pawn.Faction != Faction.OfPlayer || pawn.IsColonyMechPlayerControlled;
+            return pawn != null && (pawn.Faction != Faction.OfPlayer || pawn.IsColonyMechPlayerControlled);
         }
 
         public static Thing FindRepairableBuilding(Pawn pawn, float maxDistance = MaxRepairSearchDistance)

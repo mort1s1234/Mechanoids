@@ -176,7 +176,7 @@ namespace ApexMechanoids
                 Pawn targetPawn = TargetThingA as Pawn;
                 if (targetPawn?.jobs != null && targetPawn.CurJobDef == JobDefOf.GotoMindControlled)
                 {
-                    targetPawn.jobs.EndCurrentJob(JobCondition.InterruptForced);
+                    Utils.TryInterruptJob(targetPawn);
                 }
             });
 
