@@ -11,6 +11,12 @@ namespace ApexMechanoids
         private const int BaseTicksPerHeal = 120;
 
         private int ticksToNextRepair;
+        private int standbyJobId = -1;
+
+        internal bool IsHoldingForRepair(Pawn recipient)
+        {
+            return standbyJobId >= 0 && Mech == recipient && recipient.CurJob?.loadID == standbyJobId;
+        }
 
         private Pawn Mech => (Pawn)job.GetTarget(TargetIndex.A).Thing;
 
@@ -35,6 +41,14 @@ namespace ApexMechanoids
             yield return Toils_Goto.GotoThing(TargetIndex.A, PathEndMode.Touch);
 
             Toil repair = Toils_General.WaitWith(TargetIndex.A, int.MaxValue, useProgressBar: false, maintainPosture: true, maintainSleep: true);
+            repair.initAction += delegate
+            {
+                if (TinkerRepairUtility.IsTinker(pawn) && TinkerRepairUtility.IsTinker(Mech)
+                    && Mech.GetPosture() == PawnPosture.Standing && Mech.CurJob?.def == JobDefOf.Wait_MaintainPosture)
+                {
+                    standbyJobId = Mech.CurJob.loadID;
+                }
+            };
             repair.WithEffect(EffecterDefOf.MechRepairing, TargetIndex.A);
             repair.PlaySustainerOrSound(SoundDefOf.RepairMech_Touch);
             repair.AddPreInitAction(delegate
@@ -65,7 +79,15 @@ namespace ApexMechanoids
             };
             repair.AddFinishAction(delegate
             {
-                if (Mech != null && Mech.jobs?.curJob != null)
+                if (standbyJobId >= 0)
+                {
+                    // Let the recipient start queued work after the repairer's cleanup returns.
+                    if (Mech?.CurJob?.loadID == standbyJobId)
+                    {
+                        Mech.CurJob.expiryInterval = 1;
+                    }
+                }
+                else if (Mech != null && Mech.jobs?.curJob != null)
                 {
                     Mech.jobs.EndCurrentJob(JobCondition.InterruptForced);
                 }
@@ -78,6 +100,7 @@ namespace ApexMechanoids
         public override void ExposeData()
         {
             base.ExposeData();
+            Scribe_Values.Look(ref standbyJobId, "APM_standbyJobId", -1);
             Scribe_Values.Look(ref ticksToNextRepair, "ticksToNextRepair", 0);
         }
     }
